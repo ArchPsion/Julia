@@ -23,7 +23,6 @@ class QJuliaWorker : public QObject
 		static QRgb					GetColor(QRgb, QRgb, utl::FloatingType);
 		
 		std::vector<quint16>				escapeResults;
-		
 		QImage						biggerImage;
 		QImage						finalImage;
 		

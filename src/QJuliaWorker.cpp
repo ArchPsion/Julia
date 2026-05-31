@@ -57,8 +57,11 @@ void QJuliaWorker::computeFrame(const utl::HexFrameData& newFrameData)
 
 QRgb QJuliaWorker::DetermineColor(quint16 value)
 {
-	static constexpr auto THRESHOLD_1 = 30u;
-	static constexpr auto THRESHOLD_2 = 60u;
+	if (value >= QJuliaWorker::ITERATION_MAX)
+		return qRgb(0, 0, 0);
+	
+	static constexpr auto THRESHOLD_1 = 50u;
+	static constexpr auto THRESHOLD_2 = 100u;
 	static constexpr auto COLORS = std::array{	qRgb(153, 153, 153),	// GREY
 							qRgb(255, 102, 102),	// RED
 							qRgb(255, 178, 102),	// ORANGE
@@ -157,7 +160,7 @@ bool QJuliaWorker::saveImage(void)
 	
 	for (auto r = 0u; r < QJuliaWorker::numberOfRows; ++r)
 	{
-		for (auto c = 0u; r < QJuliaWorker::numberOfColumns; ++c)
+		for (auto c = 0u; c < QJuliaWorker::numberOfColumns; ++c)
 		{
 			*itt = QJuliaWorker::ComputeColor(*tlit, *tcit, *trit, *mlit, *mcit, *mrit, *blit, *bcit, *brit);
 			++itt;
@@ -208,6 +211,6 @@ void QJuliaWorker::setUpLoop(const utl::HexFrameData& newFrameData)
 	const auto newB = std::norm(QJuliaWorker::coeffB) + 1.001_f;
 	const auto newDelta = newB*newB + 4_f*newA*std::norm(QJuliaWorker::coeffC);
 	
-	QJuliaWorker::escapeRadius = (std::sqrt(newDelta) + newB)/(2_f*newA);
+	QJuliaWorker::escapeRadius = 2_f*(std::sqrt(newDelta) + newB)/(2_f*newA);
 	QJuliaWorker::frameId = newFrameData.frameId;
 }

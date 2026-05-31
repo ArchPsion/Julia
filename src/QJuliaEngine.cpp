@@ -28,8 +28,7 @@ void QJuliaEngine::assignFrame(QObject* sender)
 {
 	if (QJuliaEngine::currentFrame > QJuliaEngine::finalFrame)
 	{
-		sender->thread()->deleteLater();
-		sender->deleteLater();
+		sender->thread()->quit();
 		
 		if (QJuliaEngine::numberOfComputedFrames == QJuliaEngine::currentFrame)
 			QJuliaEngine::assembleVideo();
@@ -55,7 +54,7 @@ void QJuliaEngine::assignFrame(QObject* sender)
 		newFrameData.coeffA = QJuliaEngine::getCoeffA();
 		newFrameData.coeffB = QJuliaEngine::getCoeffB();
 		newFrameData.coeffC = QJuliaEngine::getCoeffC();
-		newFrameData.topLeftCorner = currentCenter - utl::ComplexType(currentWidth/2_f, currentHeight/2_f);
+		newFrameData.topLeftCorner = currentCenter + utl::ComplexType(-currentWidth/2_f, currentHeight/2_f);
 		
 		QMetaObject::invokeMethod(worker, &QJuliaWorker::computeFrame, newFrameData);
 		++QJuliaEngine::currentFrame;
@@ -78,7 +77,8 @@ void QJuliaEngine::compute(void)
 void QJuliaEngine::fireWorker(quint32 coreId)
 {
 	std::cout << "Failed to use core " << coreId << '.' << std::endl;
-	QObject::sender()->deleteLater();
+	
+	QObject::sender()->thread()->quit();
 }
 
 utl::ComplexType QJuliaEngine::getCoeffA(void) const
@@ -112,6 +112,8 @@ void QJuliaEngine::setUpCore(quint32 coreId)
 	{
 		newThread->start();
 		
+		QObject::connect(newThread,	&QThread::finished,		newThread,	&QObject::deleteLater,			Qt::SingleShotConnection);
+		QObject::connect(newThread,	&QThread::finished,		newWorker,	&QObject::deleteLater,			Qt::SingleShotConnection);
 		QObject::connect(this,		&QJuliaEngine::kickoff,		newWorker,	&QJuliaWorker::pinThreadToCore,		Qt::SingleShotConnection);
 		QObject::connect(newWorker,	&QJuliaWorker::failedToUseCore,	this,		&QJuliaEngine::fireWorker,		Qt::SingleShotConnection);
 		QObject::connect(newWorker,	&QJuliaWorker::readyToWork,	this,		&QJuliaEngine::assignFirstFrame,	Qt::SingleShotConnection);
